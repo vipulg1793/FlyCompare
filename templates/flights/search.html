@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Search Flights – FlyCompare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="fc-card p-4">
+        <h1 class="h3 fw-bold mb-1">Search Flights</h1>
+        <p class="text-muted small mb-4">
+          Step 1: Search all available flights on your route. Then click <strong>Compare Price</strong> on any flight to compare booking platforms.
+        </p>
+
+        <form method="post" novalidate data-loading-message="Searching flights across authorised data sources...">
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="mb-3">
+            <div class="btn-group" role="group">
+              {% for radio in form.trip_type %}
+                {{ radio.tag }}
+                <label class="btn btn-outline-primary btn-sm fw-semibold" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label fw-semibold small text-muted">From Airport</label>
+              <div class="autocomplete-wrapper">
+                {{ form.origin }}
+              </div>
+              {% if form.origin.errors %}<div class="text-danger small mt-1">{{ form.origin.errors|striptags }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end justify-content-center">
+              <button type="button" id="swap-airports-btn" class="btn btn-outline-secondary w-100" title="Swap airports">
+                <i class="bi bi-arrow-left-right me-1"></i>Swap
+              </button>
+            </div>
+
+            <div class="col-md-5">
+              <label class="form-label fw-semibold small text-muted">Destination Airport</label>
+              <div class="autocomplete-wrapper">
+                {{ form.destination }}
+              </div>
+              {% if form.destination.errors %}<div class="text-danger small mt-1">{{ form.destination.errors|striptags }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label fw-semibold small text-muted">Departure Date</label>
+              {{ form.departure_date }}
+              {% if form.departure_date.errors %}<div class="text-danger small mt-1">{{ form.departure_date.errors|striptags }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-3" id="return-date-group">
+              <label class="form-label fw-semibold small text-muted">Return Date</label>
+              {{ form.return_date }}
+              {% if form.return_date.errors %}<div class="text-danger small mt-1">{{ form.return_date.errors|striptags }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-2">
+              <label class="form-label fw-semibold small text-muted">Adults</label>
+              {{ form.adults }}
+              {% if form.adults.errors %}<div class="text-danger small mt-1">{{ form.adults.errors|striptags }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-2">
+              <label class="form-label fw-semibold small text-muted">Children</label>
+              {{ form.children }}
+            </div>
+
+            <div class="col-md-2">
+              <label class="form-label fw-semibold small text-muted">Infants</label>
+              {{ form.infants }}
+              {% if form.infants.errors %}<div class="text-danger small mt-1">{{ form.infants.errors|striptags }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small text-muted">Travel Class</label>
+              {{ form.travel_class }}
+            </div>
+
+            <div class="col-md-8 d-flex align-items-end justify-content-end">
+              <button type="submit" class="btn btn-fc-primary px-4 py-2">
+                <i class="bi bi-search me-1"></i>Search Available Flights
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      {% if recent_searches %}
+      <div class="fc-card p-4 mt-4">
+        <h2 class="h6 fw-bold mb-3">Your Recent Searches</h2>
+        <div class="row g-2">
+          {% for s in recent_searches %}
+            <div class="col-md-4">
+              <a href="{% url 'flights:results_detail' s.id %}" class="btn btn-outline-secondary w-100 text-start btn-sm text-white">
+                <strong>{{ s.origin_code }} → {{ s.destination_code }}</strong>
+                <div class="text-muted">{{ s.departure_date }} • {{ s.get_travel_class_display }}</div>
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}{{ search.origin_code }} to {{ search.destination_code }} Flights – FlyCompare{% endblock %}
+
+{% block content %}
+<section class="py-3 border-bottom border-secondary-subtle" style="background-color: var(--fc-bg-navy);">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="h4 fw-bold mb-0">
+        {{ search.origin_code }} <i class="bi bi-arrow-right mx-1 text-primary"></i> {{ search.destination_code }}
+        <span class="fc-provider-pill ms-2">{{ search.get_trip_type_display }}</span>
+      </div>
+      <div class="small text-muted">
+        {{ search.origin_name|default:search.origin_code }} → {{ search.destination_name|default:search.destination_code }}
+        • Travel Date: {{ search.departure_date }}
+        {% if search.return_date %} • Return: {{ search.return_date }}{% endif %}
+        • {{ search.total_passengers }} Passenger{{ search.total_passengers|pluralize }}
+        • {{ search.get_travel_class_display }}
+      </div>
+    </div>
+    <a href="{% url 'flights:search' %}?edit=1&origin={{ search.origin_code }}&destination={{ search.destination_code }}&trip_type={{ search.trip_type }}&departure_date={{ search.departure_date|date:'Y-m-d' }}{% if search.return_date %}&return_date={{ search.return_date|date:'Y-m-d' }}{% endif %}&travel_class={{ search.travel_class }}" class="btn btn-outline-light btn-sm">
+      <i class="bi bi-sliders me-1"></i>Modify Search
+    </a>
+  </div>
+</section>
+
+<div class="container py-4">
+  {% if provider_errors %}
+    <div class="mb-3">
+      {% for err in provider_errors %}
+        <div class="alert alert-danger py-2 px-3 small mb-2">
+          <strong>{{ err.provider }}:</strong> {{ err.message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <div class="row g-4">
+    <div class="col-lg-3">
+      <div class="fc-card p-3">
+        <h2 class="h6 fw-bold mb-3">Filter &amp; Sort Flights</h2>
+        <form method="get">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted">Sort By</label>
+            <select name="sort" class="form-select form-select-sm">
+              <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Cheapest First</option>
+              <option value="duration_asc" {% if sort_by == 'duration_asc' %}selected{% endif %}>Fastest Duration</option>
+              <option value="departure_asc" {% if sort_by == 'departure_asc' %}selected{% endif %}>Earliest Departure</option>
+              <option value="departure_desc" {% if sort_by == 'departure_desc' %}selected{% endif %}>Latest Departure</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted">Stops</label>
+            <select name="stops" class="form-select form-select-sm">
+              <option value="all" {% if stops_filter == 'all' %}selected{% endif %}>All Stops</option>
+              <option value="0" {% if stops_filter == '0' %}selected{% endif %}>Non-stop Only</option>
+              <option value="1" {% if stops_filter == '1' %}selected{% endif %}>1 Stop</option>
+              <option value="2+" {% if stops_filter == '2+' %}selected{% endif %}>2+ Stops</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted">Departure Time</label>
+            <select name="dep_window" class="form-select form-select-sm">
+              <option value="all" {% if dep_window == 'all' %}selected{% endif %}>Any Time</option>
+              <option value="morning" {% if dep_window == 'morning' %}selected{% endif %}>Morning (05:00 – 11:59)</option>
+              <option value="afternoon" {% if dep_window == 'afternoon' %}selected{% endif %}>Afternoon (12:00 – 16:59)</option>
+              <option value="evening" {% if dep_window == 'evening' %}selected{% endif %}>Evening (17:00 – 20:59)</option>
+              <option value="night" {% if dep_window == 'night' %}selected{% endif %}>Night (21:00 – 04:59)</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted">Airline</label>
+            <select name="airline" class="form-select form-select-sm">
+              <option value="all">All Airlines</option>
+              {% for a in available_airlines %}
+                <option value="{{ a }}" {% if airline_filter == a %}selected{% endif %}>{{ a }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted">Max Price ({{ search.currency }})</label>
+            <input type="number" name="max_price" class="form-control form-control-sm" min="0" step="100" value="{{ max_price }}" placeholder="e.g. 8000">
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-fc-compare btn-sm">Apply Filters</button>
+            <a href="{% url 'flights:results_detail' search.id %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-9">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <span class="small text-muted">
+          Showing <strong>{{ itineraries|length }}</strong> available flight{{ itineraries|length|pluralize }}
+        </span>
+        <span class="small text-info">
+          <i class="bi bi-info-circle me-1"></i>Select any flight and click <strong>View Prices</strong> to compare booking websites.
+        </span>
+      </div>
+
+      {% if itineraries %}
+        <div class="d-flex flex-column gap-3">
+          {% for it in itineraries %}
+            <div class="fc-card fc-card-hover p-3 {% if cheapest_indicative_price and it.indicative_price == cheapest_indicative_price %}fc-cheapest-card{% endif %}">
+              <div class="row align-items-center g-3">
+                <div class="col-md-3">
+                  <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="fc-airline-badge">
+                      {% if it.airline_logo_url %}
+                        <img src="{{ it.airline_logo_url }}" alt="{{ it.airline_name }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                        <span class="fc-airline-fallback" style="display:none;">{{ it.airline_code|default:"FL" }}</span>
+                      {% else %}
+                        <span class="fc-airline-fallback">{{ it.airline_code|default:"FL" }}</span>
+                      {% endif %}
+                    </div>
+                    <div>
+                      <div class="fw-bold">{{ it.airline_name }}</div>
+                      <div class="small text-muted">{{ it.flight_number }}</div>
+                    </div>
+                  </div>
+                  <div class="d-flex flex-wrap gap-1">
+                    {% if cheapest_indicative_price and it.indicative_price == cheapest_indicative_price %}
+                      <span class="badge badge-cheapest">Cheapest</span>
+                    {% endif %}
+                    <span class="fc-provider-pill">{{ search.departure_date }}</span>
+                    <span class="fc-provider-pill">{{ it.get_cabin_class_display }}</span>
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <div class="row align-items-center text-center">
+                    <div class="col-4 text-start">
+                      <div class="fw-bold">{{ it.departure_time }}</div>
+                      <div class="small text-muted">{{ it.origin_code }}</div>
+                    </div>
+                    <div class="col-4">
+                      <div class="small text-muted">{{ it.formatted_duration }}</div>
+                      <div class="fc-route-line">
+                        <span class="fc-route-dot"></span>
+                        <span class="fc-route-dot end"></span>
+                      </div>
+                      <div class="small fw-semibold {% if it.stops == 0 %}text-success{% else %}text-warning{% endif %}">
+                        {{ it.stops_label }}
+                      </div>
+                    </div>
+                    <div class="col-4 text-end">
+                      <div class="fw-bold">{{ it.arrival_time }}</div>
+                      <div class="small text-muted">{{ it.destination_code }}</div>
+                    </div>
+                  </div>
+
+                  {% if it.return_departure_time %}
+                    <div class="mt-2 pt-2 border-top border-secondary-subtle small text-muted d-flex justify-content-between">
+                      <span>Return ({{ it.return_flight_number }}): {{ it.return_departure_time }} → {{ it.return_arrival_time }}</span>
+                      <span>{{ it.formatted_return_duration }} • {{ it.return_stops_label }}</span>
+                    </div>
+                  {% endif %}
+
+                  {% if it.baggage_info %}
+                    <div class="small text-muted mt-2">
+                      <i class="bi bi-suitcase2 me-1"></i>{{ it.baggage_info }}
+                    </div>
+                  {% endif %}
+                </div>
+
+                <div class="col-md-3 text-md-end">
+                  <div class="small text-muted">Starting Price</div>
+                  <div class="h5 fw-bold mb-2">
+                    {% if it.indicative_price %}
+                      {{ it.currency }} {{ it.indicative_price }}
+                    {% else %}
+                      <span class="text-muted fs-6">Fare on request</span>
+                    {% endif %}
+                  </div>
+                  <a href="{% url 'flights:compare_price' it.id %}" class="btn btn-fc-primary w-100" data-loading-message="Loading booking website prices for {{ it.airline_name }} {{ it.flight_number }}...">
+                    View Prices <i class="bi bi-arrow-right ms-1"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="fc-card p-5 text-center">
+          <i class="bi bi-airplane fs-1 text-muted d-block mb-2"></i>
+          {% if unfiltered_count > 0 %}
+            <h3 class="h5 fw-bold">No flights match your current filters</h3>
+            <p class="text-muted small mb-3">
+              {{ unfiltered_count }} flight{{ unfiltered_count|pluralize }} found for <strong>{{ search.origin_code }} → {{ search.destination_code }}</strong>, but your active filters hid all results.
+            </p>
+            <a href="{% url 'flights:results_detail' search.id %}" class="btn btn-fc-compare">Reset Filters</a>
+          {% elif has_provider_error %}
+            <h3 class="h5 fw-bold">Flight search service is temporarily unavailable</h3>
+            <p class="text-muted small mb-3">
+              We could not retrieve live flight offers for <strong>{{ search.origin_code }} → {{ search.destination_code }}</strong> on {{ search.departure_date }} right now. Please try again later.
+            </p>
+            <a href="{% url 'flights:search' %}" class="btn btn-fc-compare">Modify Search</a>
+          {% else %}
+            <h3 class="h5 fw-bold">No flights found for this route and date</h3>
+            <p class="text-muted small mb-3">
+              No flights were returned for <strong>{{ search.origin_code }} → {{ search.destination_code }}</strong> on {{ search.departure_date }}. Try another date or nearby airport.
+            </p>
+            <a href="{% url 'flights:search' %}" class="btn btn-fc-compare">Modify Search</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

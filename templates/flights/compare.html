@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Prices: {{ itinerary.airline_name }} {{ itinerary.flight_number }} – FlyCompare{% endblock %}
+
+{% block content %}
+<section class="py-3 border-bottom border-secondary-subtle" style="background-color: var(--fc-bg-navy);">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="fc-airline-badge">
+        {% if itinerary.airline_logo_url %}
+          <img src="{{ itinerary.airline_logo_url }}" alt="{{ itinerary.airline_name }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+          <span class="fc-airline-fallback" style="display:none;">{{ itinerary.airline_code|default:"FL" }}</span>
+        {% else %}
+          <span class="fc-airline-fallback">{{ itinerary.airline_code|default:"FL" }}</span>
+        {% endif %}
+      </div>
+      <div>
+        <h1 class="h4 fw-bold mb-0">
+          {{ itinerary.airline_name }} ({{ itinerary.flight_number }}) • {{ itinerary.origin_code }} → {{ itinerary.destination_code }}
+        </h1>
+        <div class="small text-muted">
+          Travel Date: {{ search.departure_date }} •
+          Outbound: {{ itinerary.departure_time }} → {{ itinerary.arrival_time }} ({{ itinerary.formatted_duration }}, {{ itinerary.stops_label }})
+          {% if itinerary.return_departure_time %}
+            <br>Return ({{ itinerary.return_flight_number }}): {{ itinerary.return_departure_time }} → {{ itinerary.return_arrival_time }} ({{ itinerary.formatted_return_duration }}, {{ itinerary.return_stops_label }})
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'flights:results_detail' search.id %}" class="btn btn-outline-light btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>All Flights
+      </a>
+      <a href="{% url 'flights:compare_price' itinerary.id %}?refresh=1" class="btn btn-fc-compare btn-sm" data-loading-message="Refreshing prices across booking websites...">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh Prices
+      </a>
+      {% if request.user.is_authenticated %}
+      <form method="post" action="{% url 'flights:toggle_save' itinerary.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm {% if is_saved %}btn-success{% else %}btn-outline-secondary{% endif %}">
+          <i class="bi {% if is_saved %}bi-bookmark-check-fill{% else %}bi-bookmark{% endif %} me-1"></i>
+          {% if is_saved %}Saved{% else %}Save Comparison{% endif %}
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="container py-4">
+  <div class="fc-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="small">
+      <strong>Passengers &amp; Class:</strong>
+      {{ search.adults }} Adult{{ search.adults|pluralize }}{% if search.children %}, {{ search.children }} Child{% endif %}{% if search.infants %}, {{ search.infants }} Infant{% endif %}
+      • {{ itinerary.get_cabin_class_display }}
+      {% if itinerary.baggage_info %} • <i class="bi bi-suitcase2 ms-1 me-1"></i>{{ itinerary.baggage_info }}{% endif %}
+    </div>
+    <div class="small d-flex align-items-center gap-2">
+      {% if is_cached_view %}
+        <span class="badge text-bg-warning">Cached Result</span>
+      {% endif %}
+      <span class="text-muted">
+        Last checked: {% if itinerary.last_price_check_at %}{{ itinerary.last_price_check_at|date:"d M Y H:i:s" }}{% else %}Just now{% endif %}
+      </span>
+    </div>
+  </div>
+
+  {% if cheapest_offer %}
+    <div class="fc-card fc-cheapest-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <span class="badge badge-cheapest me-2">LOWEST PRICE</span>
+        <strong>{{ cheapest_offer.provider_name }}</strong>
+        — <strong>{{ cheapest_offer.currency }} {{ cheapest_offer.total_price }}</strong>
+      </div>
+      {% if cheapest_offer.booking_url %}
+        <a href="{% url 'flights:book_provider' cheapest_offer.id %}" target="_blank" rel="noopener noreferrer" class="btn btn-fc-book btn-sm">
+          BOOK NOW ON {{ cheapest_offer.provider_name|upper }} <i class="bi bi-box-arrow-up-right ms-1"></i>
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <div class="fc-card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 fw-bold mb-0">Compare Prices for {{ itinerary.airline_name }} {{ itinerary.flight_number }}</h2>
+      <span class="small text-muted">Sorted lowest to highest final price</span>
+    </div>
+
+    {% if offers %}
+      <div class="table-responsive">
+        <table class="table table-dark-custom align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Booking Platform</th>
+              <th>Fare &amp; Baggage</th>
+              <th>Taxes / Fees</th>
+              <th>Flight Price</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for offer in offers %}
+              <tr class="{% if offer.is_cheapest %}fc-cheapest-row{% endif %}">
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="fc-airline-badge" style="width:34px;height:34px;">
+                      {% if offer.logo_url %}
+                        <img src="{{ offer.logo_url }}" alt="{{ offer.provider_name }}" style="width:24px;height:24px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                        <span class="fc-airline-fallback" style="display:none;">{{ offer.provider_name|slice:":2"|upper }}</span>
+                      {% else %}
+                        <span class="fc-airline-fallback">{{ offer.provider_name|slice:":2"|upper }}</span>
+                      {% endif %}
+                    </div>
+                    <div>
+                      <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <strong>{{ offer.provider_name }}</strong>
+                        {% if offer.is_cheapest %}
+                          <span class="badge badge-cheapest">Lowest Price</span>
+                        {% endif %}
+                        {% if offer.provider_type == 'airline' %}
+                          <span class="fc-provider-pill">Airline Official Website</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="small text-muted">
+                  <div>{{ offer.fare_name|default:"Standard Fare" }}</div>
+                  <div>{{ offer.baggage_info|default:"See booking website for baggage rules" }}</div>
+                </td>
+                <td class="small text-muted">
+                  {% if offer.taxes_and_fees is not None %}
+                    {{ offer.currency }} {{ offer.taxes_and_fees }}
+                  {% else %}
+                    Included / per provider
+                  {% endif %}
+                </td>
+                <td>
+                  {% if offer.total_price is not None %}
+                    <div class="h5 fw-bold mb-0 {% if offer.is_cheapest %}text-success{% endif %}">
+                      {{ offer.currency }} {{ offer.total_price }}
+                    </div>
+                  {% else %}
+                    <span class="text-warning fw-semibold">Price unavailable</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  {% if offer.booking_url %}
+                    <a href="{% url 'flights:book_provider' offer.id %}" target="_blank" rel="noopener noreferrer" class="btn {% if offer.is_cheapest %}btn-fc-book{% else %}btn-fc-compare{% endif %} btn-sm">
+                      Book Now <i class="bi bi-box-arrow-up-right ms-1"></i>
+                    </a>
+                  {% else %}
+                    <span class="badge text-bg-secondary">Link unavailable</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="text-center py-5">
+        <i class="bi bi-exclamation-triangle fs-1 text-warning d-block mb-2"></i>
+        <h3 class="h5 fw-bold">Flight prices are temporarily unavailable. Please try again later.</h3>
+        <p class="text-muted small mb-3">
+          No verified booking website prices were returned for this exact flight right now.
+        </p>
+        <a href="{% url 'flights:results_detail' search.id %}" class="btn btn-outline-light btn-sm">Back to Flights</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Prices Hub – FlyCompare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Compare Prices</h1>
+      <p class="text-muted small mb-0">Select any recently viewed or saved flight to compare live booking platforms, or
+        search a new route.</p>
+    </div>
+    <a href="{% url 'flights:search' %}" class="btn btn-fc-primary btn-sm">
+      <i class="bi bi-search me-1"></i>Search Flights
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="fc-card p-4 h-100">
+        <h2 class="h5 fw-bold mb-3">Recently Viewed Flights</h2>
+        <ul class="list-group list-group-flush small">
+          {% for rv in recent_viewed %}
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <div>
+              <strong>{{ rv.itinerary.airline_name }} ({{ rv.itinerary.flight_number }})</strong>
+              <div class="text-muted">{{ rv.itinerary.origin_code }} → {{ rv.itinerary.destination_code }} • {{
+                rv.itinerary.departure_time }}</div>
+            </div>
+            <a href="{% url 'flights:compare_price' rv.itinerary.id %}" class="btn btn-sm btn-fc-compare">Compare
+              Price</a>
+          </li>
+          {% empty %}
+          <li class="list-group-item px-0 text-muted">No flights compared yet. Search a route and click Compare Price on
+            any flight.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="fc-card p-4 h-100">
+        <h2 class="h5 fw-bold mb-3">Saved Flight Comparisons</h2>
+        <ul class="list-group list-group-flush small">
+          {% for sc in saved_list %}
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <div>
+              <strong>{{ sc.itinerary.airline_name }} ({{ sc.itinerary.flight_number }})</strong>
+              <div class="text-muted">{{ sc.itinerary.origin_code }} → {{ sc.itinerary.destination_code }}</div>
+            </div>
+            <a href="{% url 'flights:compare_price' sc.itinerary.id %}" class="btn btn-sm btn-outline-success">Open
+              Comparison</a>
+          </li>
+          {% empty %}
+          <li class="list-group-item px-0 text-muted">No saved comparisons yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

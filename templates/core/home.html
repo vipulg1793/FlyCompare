@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}FlyCompare – Flight Search & Price Comparison Dashboard{% endblock %}
+
+{% block content %}
+<section class="fc-hero">
+  <div class="container">
+    <div class="row mb-4 align-items-center">
+      <div class="col-lg-9">
+        <span class="badge rounded-pill text-bg-primary bg-opacity-25 border border-primary-subtle text-primary-emphasis mb-2 px-3 py-2">
+          <i class="bi bi-lightning-charge-fill me-1"></i>Two-Step Live Flight Metasearch
+        </span>
+        <h1 class="display-6 fw-bold mb-0">Find your exact flight. Then compare real booking platforms.</h1>
+      </div>
+    </div>
+
+    <div class="fc-search-panel">
+      <form method="post" action="{% url 'flights:search' %}" data-loading-message="Searching available flights across APIs...">
+        {% csrf_token %}
+        <div class="d-flex flex-wrap gap-2 mb-3 align-items-center justify-content-between">
+          <div class="btn-group" role="group" aria-label="Trip type">
+            {% for radio in form.trip_type %}
+              {{ radio.tag }}
+              <label class="btn btn-outline-primary btn-sm fw-semibold" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+            {% endfor %}
+          </div>
+          <span class="small text-muted">
+            <i class="bi bi-shield-check text-success me-1"></i>Actual API fares &amp; direct provider checkout links
+          </span>
+        </div>
+
+        <div class="row g-2 align-items-end">
+          <div class="col-md-5 col-lg-3">
+            <label class="form-label small fw-semibold text-muted mb-1">From</label>
+            <div class="autocomplete-wrapper">
+              {{ form.origin }}
+            </div>
+          </div>
+          <div class="col-md-2 col-lg-1 text-center d-none d-md-block">
+            <button type="button" id="swap-airports-btn" class="btn btn-outline-secondary rounded-circle" title="Swap airports">
+              <i class="bi bi-arrow-left-right"></i>
+            </button>
+          </div>
+          <div class="col-md-5 col-lg-3">
+            <label class="form-label small fw-semibold text-muted mb-1">To</label>
+            <div class="autocomplete-wrapper">
+              {{ form.destination }}
+            </div>
+          </div>
+          <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label small fw-semibold text-muted mb-1">Departure</label>
+            {{ form.departure_date }}
+          </div>
+          <div class="col-6 col-md-3 col-lg-2" id="return-date-group">
+            <label class="form-label small fw-semibold text-muted mb-1">Return</label>
+            {{ form.return_date }}
+          </div>
+          <div class="col-12 col-lg-1 d-grid">
+            <button type="submit" class="btn btn-fc-primary py-2" title="Search flights">
+              <i class="bi bi-search"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="row g-2 mt-2">
+          <div class="col-4 col-md-2">
+            <label class="form-label small text-muted mb-1">Adults</label>
+            {{ form.adults }}
+          </div>
+          <div class="col-4 col-md-2">
+            <label class="form-label small text-muted mb-1">Children</label>
+            {{ form.children }}
+          </div>
+          <div class="col-4 col-md-2">
+            <label class="form-label small text-muted mb-1">Infants</label>
+            {{ form.infants }}
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small text-muted mb-1">Travel Class</label>
+            {{ form.travel_class }}
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+{% if request.user.is_authenticated %}
+<section class="container mt-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 fw-bold mb-0">Customer Dashboard</h2>
+    <a href="{% url 'flights:my_searches' %}" class="btn btn-sm btn-outline-primary">Open Full Activity</a>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="fc-card p-3">
+        <div class="small text-muted">Total Searches</div>
+        <div class="h3 fw-bold mb-0 text-primary">{{ total_user_searches }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="fc-card p-3">
+        <div class="small text-muted">Recently Viewed Flights</div>
+        <div class="h3 fw-bold mb-0 text-info">{{ recently_viewed|length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="fc-card p-3">
+        <div class="small text-muted">Saved Comparisons</div>
+        <div class="h3 fw-bold mb-0 text-success">{{ saved_comparisons|length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="fc-card p-3">
+        <div class="small text-muted">Quick Tracking</div>
+        <a href="{% url 'tracking:index' %}" class="btn btn-sm btn-outline-light mt-1">Track a Flight <i class="bi bi-arrow-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="fc-card p-3 h-100">
+        <h3 class="h6 fw-bold mb-3"><i class="bi bi-clock-history text-primary me-1"></i>Recent Searches</h3>
+        <ul class="list-group list-group-flush small">
+          {% for s in recent_searches %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>{{ s.origin_code }} → {{ s.destination_code }}</strong>
+                <div class="text-muted">{{ s.departure_date }} • {{ s.get_travel_class_display }}</div>
+              </div>
+              <a href="{% url 'flights:results_detail' s.id %}" class="btn btn-sm btn-outline-primary">Flights</a>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No flight searches yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="fc-card p-3 h-100">
+        <h3 class="h6 fw-bold mb-3"><i class="bi bi-eye text-info me-1"></i>Recently Viewed Flights</h3>
+        <ul class="list-group list-group-flush small">
+          {% for rv in recently_viewed %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>{{ rv.itinerary.airline_name }} ({{ rv.itinerary.flight_number }})</strong>
+                <div class="text-muted">{{ rv.itinerary.origin_code }} → {{ rv.itinerary.destination_code }}</div>
+              </div>
+              <a href="{% url 'flights:compare_price' rv.itinerary.id %}" class="btn btn-sm btn-fc-compare">Compare</a>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">Click Compare Price on any flight to see it here.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="fc-card p-3 h-100">
+        <h3 class="h6 fw-bold mb-3"><i class="bi bi-bookmark-star text-success me-1"></i>Saved Flight Comparisons</h3>
+        <ul class="list-group list-group-flush small">
+          {% for sc in saved_comparisons %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>{{ sc.itinerary.airline_name }} ({{ sc.itinerary.flight_number }})</strong>
+                <div class="text-muted">{{ sc.itinerary.origin_code }} → {{ sc.itinerary.destination_code }}</div>
+              </div>
+              <a href="{% url 'flights:compare_price' sc.itinerary.id %}" class="btn btn-sm btn-outline-success">Open</a>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No saved flight comparisons yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="container mt-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 fw-bold mb-0">Popular Destinations</h2>
+    <a href="{% url 'flights:search' %}" class="text-decoration-none fw-semibold small text-primary">
+      Search Any Route <i class="bi bi-arrow-right"></i>
+    </a>
+  </div>
+  <div class="row g-3">
+    {% for route in popular_routes %}
+      <div class="col-sm-6 col-lg-3">
+        <div class="fc-card fc-card-hover p-3 h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fc-provider-pill">{{ route.origin }} → {{ route.destination }}</span>
+              <span class="small text-muted">{{ route.tag }}</span>
+            </div>
+            <h3 class="h5 fw-bold mb-1">{{ route.city }}</h3>
+            <p class="small text-muted mb-3">{{ route.country }}</p>
+          </div>
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary-subtle">
+            <span class="small text-muted">Live API lookup</span>
+            <a href="{% url 'flights:search' %}?origin={{ route.origin }}&destination={{ route.destination }}&trip_type=one_way&departure_date={{ default_departure_date }}&adults=1&travel_class=economy" class="btn btn-sm btn-fc-compare" data-loading-message="Fetching live flights for {{ route.origin }} → {{ route.destination }}...">
+              View Flights
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

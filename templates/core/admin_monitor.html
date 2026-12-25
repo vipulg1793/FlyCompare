@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Analytics, Power BI Exports & API Monitor – FlyCompare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Admin Analytics &amp; API Monitor</h1>
+      <p class="text-muted small mb-0">PostgreSQL metrics, Power BI CSV exports, booking redirects, and API error monitoring.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/admin/" class="btn btn-outline-light btn-sm">
+        <i class="bi bi-gear me-1"></i>Django Admin Panel
+      </a>
+    </div>
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="fc-card p-3">
+        <div class="small text-muted">Registered Customers</div>
+        <div class="h3 fw-bold mb-0">{{ total_customers }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="fc-card p-3">
+        <div class="small text-muted">Flight Searches</div>
+        <div class="h3 fw-bold mb-0 text-primary">{{ total_searches }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="fc-card p-3">
+        <div class="small text-muted">Booking Redirects</div>
+        <div class="h3 fw-bold mb-0 text-success">{{ total_clicks }} <span class="fs-6 text-muted">({{ conversion_rate }}%)</span></div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="fc-card p-3">
+        <div class="small text-muted">API Errors / Total Calls</div>
+        <div class="h3 fw-bold mb-0 text-danger">{{ api_error_count }} <span class="fs-6 text-muted">/ {{ api_total_count }}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Power BI CSV Exports -->
+  <div class="fc-card p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h2 class="h6 fw-bold mb-0"><i class="bi bi-bar-chart-line text-primary me-1"></i>Power BI CSV Exports</h2>
+      <span class="small text-muted">Also available directly via PostgreSQL views in <code>sql/powerbi_views.sql</code></span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'core:powerbi_export_csv' 'customers' %}" class="btn btn-sm btn-outline-primary">Customers CSV</a>
+      <a href="{% url 'core:powerbi_export_csv' 'routes' %}" class="btn btn-sm btn-outline-primary">Most Searched Routes CSV</a>
+      <a href="{% url 'core:powerbi_export_csv' 'airlines' %}" class="btn btn-sm btn-outline-primary">Popular Airlines CSV</a>
+      <a href="{% url 'core:powerbi_export_csv' 'providers' %}" class="btn btn-sm btn-outline-primary">Cheapest Providers CSV</a>
+      <a href="{% url 'core:powerbi_export_csv' 'monthly_trends' %}" class="btn btn-sm btn-outline-primary">Monthly Trends CSV</a>
+      <a href="{% url 'core:powerbi_export_csv' 'booking_clicks' %}" class="btn btn-sm btn-outline-success">Booking Redirects CSV</a>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <div class="fc-card p-3 h-100">
+        <h2 class="h6 fw-bold mb-3">Most Searched Routes</h2>
+        <ul class="list-group list-group-flush small">
+          {% for d in top_destinations %}
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span><strong>{{ d.origin_code }} → {{ d.destination_code }}</strong> {{ d.destination_name }}</span>
+              <span class="fc-provider-pill">{{ d.total }}</span>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No flight searches yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="fc-card p-3 h-100">
+        <h2 class="h6 fw-bold mb-3">Popular Airlines &amp; Avg Fare</h2>
+        <ul class="list-group list-group-flush small">
+          {% for a in popular_airlines %}
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span>{{ a.airline_name }}</span>
+              <span class="text-muted">{% if a.avg_price %}Avg {{ a.avg_price|floatformat:0 }}{% else %}N/A{% endif %} ({{ a.total_itineraries }})</span>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No itineraries stored yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="fc-card p-3 h-100">
+        <h2 class="h6 fw-bold mb-3">Provider Selection Clicks</h2>
+        <ul class="list-group list-group-flush small">
+          {% for p in provider_clicks %}
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span>{{ p.provider_name }}</span>
+              <span class="badge bg-success-subtle text-success-emphasis">{{ p.total_clicks }} clicks</span>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No booking redirections yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="fc-card p-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <h2 class="h5 fw-bold mb-0">API Usage &amp; Error Monitoring</h2>
+      <form method="get" class="d-flex gap-2">
+        <select name="provider" class="form-select form-select-sm">
+          <option value="">All Providers</option>
+          {% for p in providers %}
+            <option value="{{ p }}" {% if provider_filter == p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          <option value="success" {% if status_filter == 'success' %}selected{% endif %}>Success Only</option>
+          <option value="error" {% if status_filter == 'error' %}selected{% endif %}>Errors Only</option>
+        </select>
+        <button class="btn btn-sm btn-fc-compare" type="submit">Filter</button>
+      </form>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-dark-custom table-sm table-hover align-middle small">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Provider</th>
+            <th>Category</th>
+            <th>Mode</th>
+            <th>Status</th>
+            <th>Latency</th>
+            <th>Query</th>
+            <th>Error Detail</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in api_logs %}
+            <tr>
+              <td class="text-nowrap">{{ log.created_at|date:"d M H:i:s" }}</td>
+              <td class="fw-semibold">{{ log.provider }}</td>
+              <td>{{ log.get_category_display }}</td>
+              <td><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ log.mode }}</span></td>
+              <td>
+                {% if log.is_success %}
+                  <span class="badge bg-success-subtle text-success-emphasis">OK ({{ log.status_code|default:"200" }})</span>
+                {% else %}
+                  <span class="badge bg-danger-subtle text-danger-emphasis">ERR ({{ log.status_code|default:"-" }})</span>
+                {% endif %}
+              </td>
+              <td>{{ log.response_time_ms }} ms</td>
+              <td>{{ log.query_summary }}</td>
+              <td class="text-danger-emphasis">{{ log.error_message|truncatechars:100 }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8" class="text-center text-muted py-3">No API logs recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

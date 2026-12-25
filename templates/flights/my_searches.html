@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}My Searches & Saved Comparisons – FlyCompare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h1 class="h3 fw-bold mb-1">My Searches &amp; Flight Activity</h1>
+      <p class="text-muted small mb-0">Total searches: <strong>{{ total_searches }}</strong></p>
+    </div>
+    <a href="{% url 'flights:search' %}" class="btn btn-fc-primary btn-sm">New Flight Search</a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="fc-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3">Recent Searches</h2>
+        <ul class="list-group list-group-flush small">
+          {% for s in searches %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>{{ s.origin_code }} → {{ s.destination_code }}</strong>
+                <div class="text-muted">{{ s.departure_date }} • {{ s.get_trip_type_display }} • {{ s.get_travel_class_display }}</div>
+              </div>
+              <a href="{% url 'flights:results_detail' s.id %}" class="btn btn-sm btn-outline-primary">View Flights</a>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No searches recorded yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="fc-card p-4">
+        <h2 class="h5 fw-bold mb-3">Booking Redirections</h2>
+        <ul class="list-group list-group-flush small">
+          {% for c in booking_clicks %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>{{ c.airline_name }} ({{ c.flight_number }})</strong> via <span class="fc-provider-pill">{{ c.provider_name }}</span>
+                <div class="text-muted">{{ c.origin_code }} → {{ c.destination_code }} • {{ c.clicked_at|date:"d M Y H:i" }}</div>
+              </div>
+              <span class="fw-bold text-success">{% if c.price %}{{ c.currency }} {{ c.price }}{% else %}N/A{% endif %}</span>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No booking redirections yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="fc-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3">Recently Viewed Flights</h2>
+        <ul class="list-group list-group-flush small">
+          {% for rv in recently_viewed %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>{{ rv.itinerary.airline_name }} ({{ rv.itinerary.flight_number }})</strong>
+                <div class="text-muted">{{ rv.itinerary.origin_code }} → {{ rv.itinerary.destination_code }}</div>
+              </div>
+              <a href="{% url 'flights:compare_price' rv.itinerary.id %}" class="btn btn-sm btn-fc-compare">Compare Price</a>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No viewed flights yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="fc-card p-4">
+        <h2 class="h5 fw-bold mb-3">Saved Flight Comparisons</h2>
+        <ul class="list-group list-group-flush small">
+          {% for sc in saved_comparisons %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>{{ sc.itinerary.airline_name }} ({{ sc.itinerary.flight_number }})</strong>
+                <div class="text-muted">{{ sc.itinerary.origin_code }} → {{ sc.itinerary.destination_code }}</div>
+              </div>
+              <a href="{% url 'flights:compare_price' sc.itinerary.id %}" class="btn btn-sm btn-outline-success">Open</a>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No saved comparisons yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

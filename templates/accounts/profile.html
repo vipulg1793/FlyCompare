@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}My Account – FlyCompare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold mb-1">My Account &amp; Profile</h1>
+  <p class="text-muted small mb-4">Manage your registration details, preferred airport &amp; currency, password, and recent flight activity.</p>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="fc-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3">Customer Details</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_profile">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted">Login ID</label>
+            <input type="text" class="form-control" value="{{ request.user.username }}" disabled>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted">Full Name</label>
+            {{ profile_form.full_name }}
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-muted">Email ID</label>
+              {{ profile_form.email }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-muted">Mobile Number</label>
+              {{ profile_form.mobile_number }}
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-muted">Preferred Airport (IATA)</label>
+              {{ profile_form.preferred_airport }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-muted">Preferred Currency</label>
+              {{ profile_form.preferred_currency }}
+            </div>
+          </div>
+          <button type="submit" class="btn btn-fc-primary">Save Profile</button>
+        </form>
+      </div>
+
+      <div class="fc-card p-4">
+        <h2 class="h5 fw-bold mb-3">Change Password</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="change_password">
+          {% for field in password_form %}
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-muted">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-outline-light">Update Password</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="fc-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0">Recent Searches</h2>
+          <a href="{% url 'flights:my_searches' %}" class="small text-primary text-decoration-none">View All</a>
+        </div>
+        <ul class="list-group list-group-flush small">
+          {% for s in recent_searches %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>{{ s.origin_code }} → {{ s.destination_code }}</strong>
+                <div class="text-muted">{{ s.departure_date }} • {{ s.get_trip_type_display }}</div>
+              </div>
+              <a href="{% url 'flights:results_detail' s.id %}" class="btn btn-sm btn-outline-primary">View Flights</a>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No flight searches saved yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="fc-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3">Booking Redirection History</h2>
+        <ul class="list-group list-group-flush small">
+          {% for c in recent_clicks %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>{{ c.airline_name }} ({{ c.flight_number }})</strong> via <span class="fc-provider-pill">{{ c.provider_name }}</span>
+                <div class="text-muted">{{ c.origin_code }} → {{ c.destination_code }} • {{ c.clicked_at|date:"d M Y H:i" }}</div>
+              </div>
+              <span class="fw-bold text-success">{% if c.price %}{{ c.currency }} {{ c.price }}{% else %}N/A{% endif %}</span>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No booking clicks recorded yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="fc-card p-4">
+        <h2 class="h5 fw-bold mb-3">Flight Tracking History</h2>
+        <ul class="list-group list-group-flush small">
+          {% for t in recent_tracking %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>{{ t.flight_number|default:t.pnr_code }}</strong>
+                <div class="text-muted">{{ t.origin_code|default:"-" }} → {{ t.destination_code|default:"-" }} • {{ t.status }}</div>
+              </div>
+              <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ t.data_source }}</span>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No tracking lookups yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
