@@ -3,6 +3,7 @@ from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from flights.models import BookingClick, FlightSearch
 from tracking.models import FlightTrackingLog
@@ -23,6 +24,9 @@ def register_view(request):
                 request,
                 f"Welcome to FlyCompare, {user.customer_profile.full_name}! Your account has been created.",
             )
+            next_url = request.POST.get("next") or request.GET.get("next") or ""
+            if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                return redirect(next_url)
             return redirect("core:home")
     else:
         form = CustomerRegistrationForm()
@@ -40,8 +44,10 @@ def login_view(request):
             user = form.get_user()
             login(request, user)
             messages.success(request, f"Welcome back, {user.username}!")
-            next_url = request.GET.get("next") or "core:home"
-            return redirect(next_url)
+            next_url = request.POST.get("next") or request.GET.get("next") or ""
+            if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                return redirect(next_url)
+            return redirect("core:home")
     else:
         form = CustomerLoginForm(request)
 

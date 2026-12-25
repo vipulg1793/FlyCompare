@@ -35,6 +35,8 @@ FlyCompare stores all customer, search, flight offer, booking click, tracking, a
    - **Data Connectivity mode:** `Import` (or `DirectQuery` for live refresh).
 4. Enter your PostgreSQL username and password (`postgres` / your password).
 5. In the Navigator, select the analytics views:
+   - `vw_powerbi_customers` — Registered customers (`login_id`, `full_name`, `email`, `mobile_number`, `total_searches`, `total_bookings`, `joined_at`)
+   - `vw_powerbi_customer_bookings` — Every customer flight booking redirect joined with customer details, route, airline, provider, and fare
    - `vw_powerbi_summary_kpis` — Total registered customers, total searches, itineraries shown, provider quotes, booking clicks, average & cheapest fares, API errors
    - `vw_powerbi_top_destinations` — Most searched routes & destinations
    - `vw_powerbi_popular_airlines` — Most popular airlines & average fares
@@ -43,7 +45,7 @@ FlyCompare stores all customer, search, flight offer, booking click, tracking, a
    - `vw_powerbi_monthly_trends` — Month-wise customer search trends
    - `vw_powerbi_search_to_click_funnel` — Search-to-booking redirection analytics
 
-> **CSV Alternative:** Staff users can also download Power BI-ready CSV exports directly from `/admin-monitor/` (`Customers`, `Most Searched Routes`, `Popular Airlines`, `Cheapest Providers`, `Monthly Trends`, `Booking Redirects`).
+> **CSV Alternative (Works with SQLite too):** Log in as Admin (`Admin2027`) and download Power BI-ready CSV exports directly from `/admin-monitor/` (`Customers CSV`, `Booking Redirects CSV`, `Most Searched Routes CSV`, `Popular Airlines CSV`, `Cheapest Providers CSV`, `Monthly Trends CSV`), then load them in Power BI Desktop via **Get Data -> Text/CSV**.
 
 ## 3. Recommended Dashboard Visuals
 

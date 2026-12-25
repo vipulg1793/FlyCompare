@@ -9,9 +9,17 @@
       <div class="fc-card p-4">
         <h1 class="h4 fw-bold mb-1">Welcome back</h1>
         <p class="text-muted small mb-4">Sign in with your unique Login ID and password.</p>
+        {% if request.GET.next %}
+          <div class="alert alert-info small py-2 mb-3">
+            Please log in or create your own FlyCompare account to continue with your flight booking.
+          </div>
+        {% endif %}
 
         <form method="post" novalidate>
           {% csrf_token %}
+          {% if request.GET.next %}
+            <input type="hidden" name="next" value="{{ request.GET.next }}">
+          {% endif %}
           {% if form.non_field_errors %}
             <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
           {% endif %}
@@ -28,7 +36,7 @@
 
         <hr class="my-4 border-secondary-subtle">
         <p class="text-center small mb-0 text-muted">
-          New to FlyCompare? <a href="{% url 'accounts:register' %}" class="fw-semibold text-decoration-none text-primary">Create an account</a>
+          New to FlyCompare? <a href="{% url 'accounts:register' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="fw-semibold text-decoration-none text-primary">Create an account</a>
         </p>
       </div>
     </div>

@@ -88,3 +88,45 @@ SELECT
 FROM flights_flightsearch fs
 LEFT JOIN flights_bookingclick bc ON bc.search_id = fs.id
 GROUP BY fs.id, fs.created_at::date, fs.origin_code, fs.destination_code, fs.trip_type, fs.travel_class, fs.results_count, fs.cheapest_price;
+
+CREATE OR REPLACE VIEW vw_powerbi_customers AS
+SELECT
+    cp.id AS customer_id,
+    u.username AS login_id,
+    cp.full_name,
+    cp.email,
+    cp.mobile_number,
+    cp.preferred_airport,
+    cp.preferred_currency,
+    cp.created_at AS joined_at,
+    COUNT(DISTINCT fs.id) AS total_searches,
+    COUNT(DISTINCT bc.id) AS total_bookings
+FROM accounts_customerprofile cp
+JOIN auth_user u ON u.id = cp.user_id
+LEFT JOIN flights_flightsearch fs ON fs.user_id = u.id
+LEFT JOIN flights_bookingclick bc ON bc.user_id = u.id
+GROUP BY cp.id, u.username, cp.full_name, cp.email, cp.mobile_number, cp.preferred_airport, cp.preferred_currency, cp.created_at;
+
+CREATE OR REPLACE VIEW vw_powerbi_customer_bookings AS
+SELECT
+    bc.id AS booking_click_id,
+    bc.clicked_at,
+    u.username AS customer_login_id,
+    COALESCE(cp.full_name, u.username) AS customer_name,
+    COALESCE(cp.email, u.email) AS customer_email,
+    COALESCE(cp.mobile_number, '') AS customer_mobile,
+    bc.origin_code,
+    bc.destination_code,
+    bc.airline_name,
+    bc.flight_number,
+    bc.provider_name,
+    bc.source_api,
+    bc.price,
+    bc.currency,
+    fs.trip_type,
+    fs.travel_class,
+    fs.departure_date
+FROM flights_bookingclick bc
+LEFT JOIN auth_user u ON u.id = bc.user_id
+LEFT JOIN accounts_customerprofile cp ON cp.user_id = u.id
+LEFT JOIN flights_flightsearch fs ON fs.id = bc.search_id;

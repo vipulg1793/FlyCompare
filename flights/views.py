@@ -371,6 +371,7 @@ def my_searches_view(request):
     )
 
 
+@login_required
 def book_provider_offer_view(request, offer_id: int):
     """
     Validate booking URL returned by the API, record click in PostgreSQL/SQLite,
@@ -410,6 +411,7 @@ def book_provider_offer_view(request, offer_id: int):
     return HttpResponseRedirect(offer.booking_url)
 
 
+@login_required
 def book_offer_view(request, offer_id: int):
     """Legacy redirect handler for FlightOffer records."""
     offer = get_object_or_404(FlightOffer, pk=offer_id)

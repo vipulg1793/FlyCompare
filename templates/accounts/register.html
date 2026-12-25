@@ -12,6 +12,9 @@
 
         <form method="post" novalidate>
           {% csrf_token %}
+          {% if request.GET.next %}
+            <input type="hidden" name="next" value="{{ request.GET.next }}">
+          {% endif %}
           {% if form.non_field_errors %}
             <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
           {% endif %}
@@ -52,7 +55,7 @@
 
         <hr class="my-4 border-secondary-subtle">
         <p class="text-center small mb-0 text-muted">
-          Already registered? <a href="{% url 'accounts:login' %}" class="fw-semibold text-decoration-none text-primary">Log in here</a>
+          Already registered? <a href="{% url 'accounts:login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="fw-semibold text-decoration-none text-primary">Log in here</a>
         </p>
       </div>
     </div>

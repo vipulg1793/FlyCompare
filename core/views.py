@@ -159,9 +159,31 @@ def powerbi_export_csv(request, dataset: str):
     writer = csv.writer(response)
 
     if dataset == "customers":
-        writer.writerow(["customer_id", "login_id", "full_name", "preferred_airport", "preferred_currency", "joined_at"])
+        writer.writerow([
+            "customer_id",
+            "login_id",
+            "full_name",
+            "email",
+            "mobile_number",
+            "preferred_airport",
+            "preferred_currency",
+            "total_searches",
+            "total_bookings",
+            "joined_at",
+        ])
         for cp in CustomerProfile.objects.select_related("user").all():
-            writer.writerow([cp.id, cp.user.username, cp.full_name, cp.preferred_airport, cp.preferred_currency, cp.created_at.isoformat()])
+            writer.writerow([
+                cp.id,
+                cp.user.username,
+                cp.full_name,
+                cp.email,
+                cp.mobile_number,
+                cp.preferred_airport,
+                cp.preferred_currency,
+                FlightSearch.objects.filter(user=cp.user).count(),
+                BookingClick.objects.filter(user=cp.user).count(),
+                cp.created_at.isoformat(),
+            ])
     elif dataset == "routes":
         writer.writerow(["origin_code", "destination_code", "destination_name", "search_count", "avg_cheapest_fare"])
         rows = (
@@ -210,9 +232,40 @@ def powerbi_export_csv(request, dataset: str):
         for r in rows:
             writer.writerow([r["month"].strftime("%Y-%m") if r["month"] else "", r["total_searches"]])
     elif dataset == "booking_clicks":
-        writer.writerow(["click_id", "clicked_at", "provider_name", "source_api", "airline_name", "flight_number", "origin_code", "destination_code", "price", "currency"])
-        for c in BookingClick.objects.all():
-            writer.writerow([c.id, c.clicked_at.isoformat(), c.provider_name, c.source_api, c.airline_name, c.flight_number, c.origin_code, c.destination_code, c.price, c.currency])
+        writer.writerow([
+            "click_id",
+            "clicked_at",
+            "customer_login_id",
+            "customer_name",
+            "customer_email",
+            "customer_mobile",
+            "provider_name",
+            "source_api",
+            "airline_name",
+            "flight_number",
+            "origin_code",
+            "destination_code",
+            "price",
+            "currency",
+        ])
+        for c in BookingClick.objects.select_related("user", "user__customer_profile").all():
+            profile = getattr(c.user, "customer_profile", None) if c.user else None
+            writer.writerow([
+                c.id,
+                c.clicked_at.isoformat(),
+                c.user.username if c.user else "",
+                profile.full_name if profile else (c.user.get_full_name() if c.user else ""),
+                profile.email if profile else (c.user.email if c.user else ""),
+                profile.mobile_number if profile else "",
+                c.provider_name,
+                c.source_api,
+                c.airline_name,
+                c.flight_number,
+                c.origin_code,
+                c.destination_code,
+                c.price,
+                c.currency,
+            ])
     else:
         return HttpResponseBadRequest("Unknown dataset.")
 
