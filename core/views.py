@@ -1,6 +1,7 @@
 import csv
 from datetime import date, timedelta
 
+from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Avg, Count, Min
 from django.db.models.functions import TruncMonth
@@ -147,6 +148,7 @@ def admin_monitor_view(request):
         "providers": ApiUsageLog.objects.values_list("provider", flat=True).distinct(),
         "provider_filter": provider_filter,
         "status_filter": status_filter,
+        "powerbi_token": settings.POWERBI_API_TOKEN,
     }
     return render(request, "core/admin_monitor.html", context)
 
@@ -270,3 +272,101 @@ def powerbi_export_csv(request, dataset: str):
         return HttpResponseBadRequest("Unknown dataset.")
 
     return response
+
+
+def _is_powerbi_authorized(request) -> bool:
+    if request.user.is_authenticated and request.user.is_staff:
+        return True
+    token = request.GET.get("token") or request.headers.get("X-PowerBI-Token", "")
+    return bool(settings.POWERBI_API_TOKEN and token == settings.POWERBI_API_TOKEN)
+
+
+def powerbi_live_feed(request, dataset: str):
+    """JSON endpoint for Power BI Desktop ('Get Data -> From Web') live refresh."""
+    if not _is_powerbi_authorized(request):
+        return JsonResponse({"error": "Unauthorized. Provide valid Power BI token."}, status=401)
+
+    if dataset == "customers":
+        rows = []
+        for cp in CustomerProfile.objects.select_related("user").all():
+            rows.append({
+                "customer_id": cp.id,
+                "login_id": cp.user.username,
+                "full_name": cp.full_name,
+                "email": cp.email,
+                "preferred_airport": cp.preferred_airport,
+                "preferred_currency": cp.preferred_currency,
+                "total_searches": FlightSearch.objects.filter(user=cp.user).count(),
+                "total_bookings": BookingClick.objects.filter(user=cp.user).count(),
+                "joined_at": cp.created_at.isoformat(),
+            })
+        return JsonResponse(rows, safe=False)
+
+    if dataset == "searches":
+        rows = []
+        for s in FlightSearch.objects.select_related("user", "user__customer_profile").all():
+            profile = getattr(s.user, "customer_profile", None) if s.user else None
+            rows.append({
+                "search_id": s.id,
+                "searched_at": s.created_at.isoformat(),
+                "customer_login_id": s.user.username if s.user else "Guest",
+                "customer_name": profile.full_name if profile else (s.user.username if s.user else "Guest"),
+                "customer_email": profile.email if profile else (s.user.email if s.user else ""),
+                "trip_type": s.trip_type,
+                "origin_code": s.origin_code,
+                "origin_name": s.origin_name,
+                "destination_code": s.destination_code,
+                "destination_name": s.destination_name,
+                "departure_date": s.departure_date.isoformat() if s.departure_date else "",
+                "return_date": s.return_date.isoformat() if s.return_date else "",
+                "adults": s.adults,
+                "children": s.children,
+                "infants": s.infants,
+                "travel_class": s.travel_class,
+                "results_count": s.results_count,
+                "cheapest_price": float(s.cheapest_price) if s.cheapest_price is not None else None,
+                "currency": s.currency,
+            })
+        return JsonResponse(rows, safe=False)
+
+    if dataset == "bookings":
+        rows = []
+        for c in BookingClick.objects.select_related("user", "user__customer_profile").all():
+            profile = getattr(c.user, "customer_profile", None) if c.user else None
+            rows.append({
+                "click_id": c.id,
+                "clicked_at": c.clicked_at.isoformat(),
+                "customer_login_id": c.user.username if c.user else "Guest",
+                "customer_name": profile.full_name if profile else (c.user.username if c.user else "Guest"),
+                "customer_email": profile.email if profile else (c.user.email if c.user else ""),
+                "airline_name": c.airline_name,
+                "flight_number": c.flight_number,
+                "origin_code": c.origin_code,
+                "destination_code": c.destination_code,
+                "provider_name": c.provider_name,
+                "source_api": c.source_api,
+                "price": float(c.price) if c.price is not None else None,
+                "currency": c.currency,
+            })
+        return JsonResponse(rows, safe=False)
+
+    if dataset == "tracking":
+        rows = []
+        for t in FlightTrackingLog.objects.select_related("user", "user__customer_profile").all():
+            profile = getattr(t.user, "customer_profile", None) if t.user else None
+            rows.append({
+                "tracking_id": t.id,
+                "tracked_at": t.created_at.isoformat(),
+                "customer_login_id": t.user.username if t.user else "Guest",
+                "customer_name": profile.full_name if profile else (t.user.username if t.user else "Guest"),
+                "lookup_type": t.lookup_type,
+                "query_value": t.query_value,
+                "airline_name": t.airline_name,
+                "flight_number": t.flight_number,
+                "origin_code": t.origin_code,
+                "destination_code": t.destination_code,
+                "status": t.status,
+            })
+        return JsonResponse(rows, safe=False)
+
+    return JsonResponse({"error": "Unknown dataset."}, status=400)

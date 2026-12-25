@@ -167,6 +167,9 @@ OPENSKY_PASSWORD = os.environ.get("OPENSKY_PASSWORD", "").strip()
 PNR_API_BASE_URL = os.environ.get("PNR_API_BASE_URL", "").strip().rstrip("/")
 PNR_API_KEY = os.environ.get("PNR_API_KEY", "").strip()
 
+# Power BI Live Feed Token (for Power BI Desktop -> Get Data -> From Web)
+POWERBI_API_TOKEN = os.environ.get("POWERBI_API_TOKEN", "flycompare-powerbi-2027").strip()
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
