@@ -19,6 +19,18 @@
       <div class="small text-muted mt-1">Checking authorised flight &amp; fare sources</div>
     </div>
   </div>
+  <script>
+    (function () {
+      function resetFcLoader() {
+        var el = document.getElementById("fc-loading-overlay");
+        if (el) el.style.display = "none";
+      }
+      resetFcLoader();
+      window.addEventListener("pageshow", resetFcLoader);
+      window.addEventListener("pagehide", resetFcLoader);
+      document.addEventListener("DOMContentLoaded", resetFcLoader);
+    })();
+  </script>
 
   <nav class="navbar navbar-expand-lg navbar-dark fc-navbar sticky-top">
     <div class="container">
@@ -118,7 +130,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{% static 'js/airport_autocomplete.js' %}"></script>
-  <script src="{% static 'js/search_form.js' %}"></script>
+  <script src="{% static 'js/search_form.js' %}?v=2"></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>
