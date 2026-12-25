@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: flycompare
+    runtime: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn flycompare.wsgi:application --bind 0.0.0.0:$PORT --workers 3 --timeout 120"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: FLIGHT_API_MODE
+        value: live
+      - key: TRACKING_API_MODE
+        value: live
