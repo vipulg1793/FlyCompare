@@ -13,10 +13,6 @@ class CustomerRegistrationForm(UserCreationForm):
     email = forms.EmailField(
         widget=forms.EmailInput(attrs={"class": "form-control", "placeholder": "name@example.com"}),
     )
-    mobile_number = forms.CharField(
-        max_length=20,
-        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "+91 9876543210"}),
-    )
     username = forms.CharField(
         label="Unique Login ID",
         max_length=150,
@@ -25,7 +21,7 @@ class CustomerRegistrationForm(UserCreationForm):
 
     class Meta:
         model = User
-        fields = ("username", "full_name", "email", "mobile_number")
+        fields = ("username", "full_name", "email")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -42,13 +38,6 @@ class CustomerRegistrationForm(UserCreationForm):
             raise forms.ValidationError("An account with this email ID already exists.")
         return email
 
-    def clean_mobile_number(self):
-        mobile = self.cleaned_data["mobile_number"].strip()
-        digits = "".join(ch for ch in mobile if ch.isdigit())
-        if len(digits) < 10:
-            raise forms.ValidationError("Enter a valid mobile number with at least 10 digits.")
-        return mobile
-
     def save(self, commit=True):
         user = super().save(commit=False)
         user.email = self.cleaned_data["email"]
@@ -61,7 +50,6 @@ class CustomerRegistrationForm(UserCreationForm):
                 user=user,
                 full_name=self.cleaned_data["full_name"].strip(),
                 email=self.cleaned_data["email"],
-                mobile_number=self.cleaned_data["mobile_number"],
             )
         return user
 
@@ -84,22 +72,14 @@ class CustomerProfileForm(forms.ModelForm):
 
     class Meta:
         model = CustomerProfile
-        fields = ("full_name", "email", "mobile_number", "preferred_airport", "preferred_currency")
+        fields = ("full_name", "email", "preferred_airport", "preferred_currency")
         widgets = {
             "full_name": forms.TextInput(attrs={"class": "form-control"}),
             "email": forms.EmailInput(attrs={"class": "form-control"}),
-            "mobile_number": forms.TextInput(attrs={"class": "form-control"}),
             "preferred_airport": forms.TextInput(
                 attrs={"class": "form-control text-uppercase", "maxlength": "3", "placeholder": "DEL"}
             ),
         }
-
-    def clean_mobile_number(self):
-        mobile = self.cleaned_data["mobile_number"].strip()
-        digits = "".join(ch for ch in mobile if ch.isdigit())
-        if len(digits) < 10:
-            raise forms.ValidationError("Enter a valid mobile number with at least 10 digits.")
-        return mobile
 
     def clean_preferred_airport(self):
         return (self.cleaned_data.get("preferred_airport") or "").strip().upper()

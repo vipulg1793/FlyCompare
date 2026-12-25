@@ -12,7 +12,7 @@ class CustomerProfile(models.Model):
     )
     full_name = models.CharField(max_length=150)
     email = models.EmailField(db_index=True)
-    mobile_number = models.CharField(max_length=20)
+    mobile_number = models.CharField(max_length=20, blank=True, default="")
     preferred_airport = models.CharField(max_length=3, blank=True, default="DEL")
     preferred_currency = models.CharField(max_length=3, default="INR")
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)

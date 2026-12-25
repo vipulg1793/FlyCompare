@@ -13,7 +13,6 @@ class AccountsTests(TestCase):
                 "username": "vipul_fly",
                 "full_name": "Vipul Garg",
                 "email": "vipul@example.com",
-                "mobile_number": "+91 9876543210",
                 "password1": "StrongPass123!",
                 "password2": "StrongPass123!",
             },
@@ -21,7 +20,7 @@ class AccountsTests(TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertTrue(User.objects.filter(username="vipul_fly").exists())
         profile = CustomerProfile.objects.get(user__username="vipul_fly")
-        self.assertEqual(profile.mobile_number, "+91 9876543210")
+        self.assertEqual(profile.email, "vipul@example.com")
 
         # Update profile
         update_resp = self.client.post(
@@ -30,7 +29,6 @@ class AccountsTests(TestCase):
                 "action": "update_profile",
                 "full_name": "Vipul Kumar Garg",
                 "email": "vipul@example.com",
-                "mobile_number": "+91 9876500000",
                 "preferred_airport": "bom",
                 "preferred_currency": "USD",
             },

@@ -10,6 +10,16 @@
     }
   }
 
+  function hideLoader() {
+    const overlay = document.getElementById("fc-loading-overlay");
+    if (overlay) {
+      overlay.style.display = "none";
+    }
+  }
+
+  window.addEventListener("pageshow", hideLoader);
+  window.addEventListener("pagehide", hideLoader);
+
   function localTodayIso() {
     const now = new Date();
     const y = now.getFullYear();
